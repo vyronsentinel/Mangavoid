@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  # ── Consumet API (manga scraper backend) ─────────────────────
+  consumet:
+    image: riimuru/consumet-api:latest
+    container_name: mangavoid-consumet
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      - NODE_ENV=PROD
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ── MangaVoid Reader (Next.js) ────────────────────────────────
+  mangavoid:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mangavoid-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - CONSUMET_URL=http://consumet:3000
+      - NEXT_PUBLIC_ADMIN_PASSWORD=admin
+    depends_on:
+      - consumet
